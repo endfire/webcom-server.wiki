@@ -1,6 +1,33 @@
 ## Webcom's Backend
 
-Webcom's backend implements a RethinkDB ODM. In order to accomplish that, the codebase implements some complex RethinkDB queries that are worth mentioning here.
+Webcom's backend implements a RethinkDB ODM. In order to accomplish that, the codebase implements some complex RethinkDB queries that are worth mentioning here. This particular ODM, by default, does not delete entities. It archives them. This can be configurable one day.
+
+#### Entity structure
+
+Objects stored in RethinkDB are flattened objects with each key being either a `relationship` or `attribute`. For example, the following is how a `video` might be stored.
+
+```
+{
+  name: 'Jurassic Park',
+  year: 1993,
+  director: {
+    id: '20',
+    archived: false,
+  },
+  customers: [
+    {
+      id: '425',
+      archived: false,
+    },
+    {
+      id: '247',
+      archived: true,
+    },
+  ],
+}
+```
+
+From the above structure, we have immediate insight regarding what the attributes are, what types of relationships are which (i.e. `belongsTo` or `hasMany`) and which relationships are currently pointing to archived entities.
 
 #### A `hasMany -> hasMany` relationship is deleted
 
