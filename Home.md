@@ -65,3 +65,23 @@ r.table('video').getAll(r.args(r.table('customer').get(1).getField('videos')('id
    })
  })
 ```
+
+#### Merging relationships
+
+The ODM merges relationships when sending data back to the client. This is so that the client can easily normalize entity data.
+
+```
+r.table('users').get(1)
+  .merge(function(user) {
+    return r({}).merge(r.args([
+      r.branch(user.hasFields('pets'), {
+        pets: r.table('animals').getAll(r.args(user('pets').map(function(pet) { return pet('id') }))
+          .filter(function(pet) { return r.not(pet('meta')('archived')) })
+          .coerceTo('array'),
+      }, {}),
+      r.branch(user.hasFields('company').and(user('company')('archived')), {
+        company: r.table('companies').get(user('company')('id'))
+      }, {})
+    ]))
+  })
+```
