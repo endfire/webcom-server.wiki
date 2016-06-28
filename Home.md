@@ -1,0 +1,40 @@
+## Webcom's Backend
+
+Webcom's backend implements a RethinkDB ODM. In order to accomplish that, the codebase implements some complex RethinkDB queries that are worth mentioning here.
+
+#### A `hasMany -> hasMany` relationship is deleted
+
+If two entities are related to each other through a `hasMany -> hasMany` relationship, the ODM will *splice* the original entity's `id` from the related entity's relationship array. The following query assumes that the database has a `video` table and `customer` table. Videos and customer are related to each other via a `hasMany -> hasMany` relationship. The following query splices the customer with `id` of `1` from all `videos` that were related to that customer via that `hasMany -> hasMany` relationship.
+
+```
+r.table('video').getAll(r.args(r.table('customer').get(1).getField('videos')('id')))
+ .update({
+   customers: r.row('customers').filter(function(customer) {
+     return customer('id').ne(1)
+   })
+ })
+```
+
+#### An entity with a `hasMany -> hasMany` relationship is archived
+
+The difference this time, is that the *entity itself* is being archived. This means two things:
+
+1. The ODM will update the entity about to get archived with some metadata, i.e. `meta: { archived: true }`.
+2. The ODM will *update* the related entity's relationship corresponding to the archived entity's `id` with an `{ archived: true }`.
+
+Instead of splicing like the query above, this time we set `archived` to `true` for the relationship getting archived.
+
+```
+r.table('video').getAll(r.args(r.table('customer').get(1).getField('videos')('id')))
+ .update({
+   customers: r.row('customers').map(function(customer) {
+     return r.branch(customer('id').eq(1), {
+       id: customer('id'),
+       archived: true,
+     }, {
+       id: customer('id'),
+       archived: false,
+     })
+   })
+ })
+```
