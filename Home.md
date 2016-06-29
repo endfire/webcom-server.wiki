@@ -85,3 +85,12 @@ r.table('users').get(1)
     ]))
   })
 ```
+
+#### Determining what to append vs. splice
+
+Assume that some entity has a relationship array with ids `['6', '7', '8']`. The client sends a `PATCH` with the ids `['5', '7']`. We need to determine which ids need to be appended and which ids need to be spliced:
+
+```
+r(['6', '7', '8']).setUnion(['5', '7']).difference(r(['6', '7', '8'])); // ADD [5]
+r(['6', '7', '8']).setUnion(['5', '7']).difference(r(['5', '7'])); // DELETE [6, 8]
+```
