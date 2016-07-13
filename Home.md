@@ -29,42 +29,70 @@ Objects stored in RethinkDB are flattened objects with each key being either a `
 
 From the above structure, we have immediate insight regarding what the attributes are, what types of relationships are which (i.e. `belongsTo` or `hasMany`) and which relationships are currently pointing to archived entities.
 
-#### A `hasMany -> hasMany` relationship is deleted
+#### An entity with a `hasMany` relationship is archived
 
-If two entities are related to each other through a `hasMany -> hasMany` relationship, the ODM will *splice* the original entity's `id` from the related entity's relationship array. The following query assumes that the database has a `video` table and `customer` table. Videos and customer are related to each other via a `hasMany -> hasMany` relationship. The following query splices the customer with `id` of `1` from all `videos` that were related to that customer via that `hasMany -> hasMany` relationship.
-
-```
-r.table('video').getAll(r.args(r.table('customer').get(1).getField('videos')('id')))
- .update({
-   customers: r.row('customers').filter(function(customer) {
-     return customer('id').ne(1)
-   })
- })
-```
-
-#### An entity with a `hasMany -> hasMany` relationship is archived
-
-The difference this time, is that the *entity itself* is being archived. This means two things:
-
-1. The ODM will update the entity about to get archived with some metadata, i.e. `meta: { archived: true }`.
-2. The ODM will *update* the related entity's relationship corresponding to the archived entity's `id` with an `{ archived: true }`.
-
-Instead of splicing like the query above, this time we set `archived` to `true` for the relationship getting archived.
+The ODM archives `hasMany` relationships. This is so the client can easily filter out the 'deleted/archived' records.
 
 ```
-r.table('video').getAll(r.args(r.table('customer').get(1).getField('videos')('id')))
- .update({
-   customers: r.row('customers').map(function(customer) {
-     return r.branch(customer('id').eq(1), {
-       id: customer('id'),
-       archived: true,
-     }, {
-       id: customer('id'),
-       archived: false,
-     })
-   })
- })
+// example RethinkDB query
+r.table('enterprise').get('100').update(row => ({
+  'listings': row('listings').map(data => (
+    r.branch(data('id').eq('1111'),
+      {
+        id: data('id'),
+        archived: true,
+      }, {
+        id: data('id'),
+        archived: data('archived'),
+      })
+  )),
+}))
+
+// relationship before archive
+{
+  id: '100',
+  name: 'Company 1',
+  meta: {
+    archived: true,
+  },
+  relationships: {
+    listings: [
+      {
+        id: '1111',
+        archived: false,
+      },
+      {
+        id: '2222',
+        archived: false,
+      },
+    ],
+    ...
+  },
+}
+
+// relationship after archive
+{
+  id: '100',
+  name: 'Company 1',
+  meta: {
+    archived: true,
+  },
+  relationships: {
+    listings: [
+      {
+        id: '1111',
+        archived: true,
+      },
+      {
+        id: '2222',
+        archived: false,
+      },
+    ],
+    ...
+  },
+}
 ```
+
 
 #### Merging relationships
 
