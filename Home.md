@@ -93,6 +93,52 @@ r.table('enterprise').get('100').update(row => ({
 }
 ```
 
+#### An entity with a `belongsTo` or `hasOne` relationship is archived
+
+The ODM archives `belongsTo` or `hasOne` relationships. This is so the client can know  to filter out the 'deleted/archived' record.
+
+```
+// example RethinkDB query
+r.table('listing').get('1111').update({
+  'company': {
+    id: '100'
+    archived: true,
+  },
+})
+
+// relationship before archive
+{
+  id: '1111',
+  name: 'Listing 1',
+  meta: {
+    archived: true,
+  },
+  relationships: {
+    company: {
+      id: '100',
+      archived: false,
+    },
+    ...
+  },
+}
+
+// relationship after archive
+{
+  id: '1111',
+  name: 'Listing 1',
+  meta: {
+    archived: true,
+  },
+  relationships: {
+    company: {
+      id: '100',
+      archived: true,
+    },
+    ...
+  },
+}
+```
+
 
 #### Merging relationships
 
